@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback, useRef } from "react";
-import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
 import { ChevronLeft, Heart, MessageSquare, Users, Home, X } from "lucide-react";
 import MatchModal from "@/components/match-modal";
 
@@ -17,8 +16,20 @@ interface Profile {
   photo: string;
 }
 
+interface Crush {
+  id: number;
+  name: string;
+  phone: string;
+  photo: string;
+  likedBack: boolean;
+}
+
+const DEMO_CRUSHES: Crush[] = [
+  { id: 1, name: "qaz", phone: "+91 97622 47774", photo: "/images/profile-01.svg", likedBack: true },
+  { id: 2, name: "Riya", phone: "+91 77269 29657", photo: "/images/profile-02.svg", likedBack: true },
+];
+
 export default function RootPage() {
-  const router = useRouter();
   const [view, setView] = useState<View>("home");
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -85,75 +96,124 @@ export default function RootPage() {
   const hasMore = currentIndex < profiles.length;
 
   return (
-    <div className="min-h-screen bg-[#fff]">
-      {/* Shared header */}
-      <header className="top z-20">
-        <a
-          href="/"
-          onClick={(e) => {
-            e.preventDefault();
-            setView("home");
-          }}
-          className="wordmark"
-        >
-          coy<span className="dot" aria-hidden="true"></span>
-        </a>
-        <div className="flex items-center gap-2">
-          {view === "home" && (
-            <button
-              onClick={() => {
-                setView("discover");
-                if (!isLoading) loadFeed();
-              }}
-              className="btn-full"
-            >
-              Start Swiping
-            </button>
-          )}
-          {view !== "home" && (
-            <button
-              onClick={() => setView("home")}
-              className="icon-btn"
-              title="Home"
-            >
-              <Home size={20} />
-            </button>
-          )}
-        </div>
-      </header>
-
-      {/* Home view */}
+    <div className="min-h-screen bg-[#fff] relative pb-[72px]">
+      {/* Top header (only on home) */}
       {view === "home" && (
-        <div className="sheet flex-1 flex flex-col items-center justify-center px-4 pt-20">
-          <div className="text-center">
-            <h1 className="h1 mb-4">Coy</h1>
-            <p className="lede mb-8">
-              Find out if your crush likes you back. If they don't, nobody ever knows.
-            </p>
-            <button
-              onClick={() => {
-                setView("discover");
-                if (!isLoading) loadFeed();
-              }}
-              className="btn-full"
-            >
-              Start Swiping
-            </button>
-            <div className="mt-6 flex items-center justify-center gap-2">
-              <button
-                onClick={() => setView("matches")}
-                className="btn-ghost"
-              >
-                Matches
-              </button>
+        <header className="top z-10">
+          <a href="/" className="wordmark" onClick={(e) => e.preventDefault()}>
+            coy<span className="dot" aria-hidden="true"></span>
+          </a>
+        </header>
+      )}
+
+      {/* HOME VIEW */}
+      {view === "home" && (
+        <div className="sheet flex-1 pt-20 px-4">
+          {/* Steps panel */}
+          <div className="panel">
+            <h3>Find out if your crush likes you back<span className="dot" aria-hidden="true"></span></h3>
+            <div className="steps">
+              <div className="step">
+                <div className="step-num">1</div>
+                <div className="step-text">Add them</div>
+              </div>
+              <div className="step">
+                <div className="step-num">2</div>
+                <div className="step-text">We notify them anonymously</div>
+              </div>
+              <div className="step">
+                <div className="step-num">3</div>
+                <div className="step-text">They add you → Match</div>
+              </div>
+            </div>
+            <a href="/" onClick={(e) => { e.preventDefault(); setView("discover"); if (!isLoading) loadFeed(); }} className="btn-primary">
+              Add crushes
+            </a>
+          </div>
+
+          {/* Your crushes */}
+          <div className="section-title">
+            <span>Your crushes</span>
+            <span className="count-badge">2/3</span>
+          </div>
+          <div className="space-y-2">
+            {DEMO_CRUSHES.map((crush) => (
+              <div key={crush.id} className="crush-card">
+                <div className="crush-avatar">{crush.name[0]}</div>
+                <div className="crush-info">
+                  <div className="crush-name">{crush.name}</div>
+                  <div className="crush-phone">{crush.phone}</div>
+                </div>
+                <button className="crush-btn" title={crush.likedBack ? "Matched" : "Crush"}>
+                  {crush.likedBack ? "♡" : "@"}
+                </button>
+              </div>
+            ))}
+            <div className="add-card">
+              <div className="add-icon">+</div>
+              <div className="add-info">
+                <div className="add-title">Add a crush</div>
+                <div className="add-sub">By phone number or email</div>
+              </div>
+            </div>
+            <div className="add-card">
+              <div className="add-icon" style={{ color: "#d81e63", background: "#ffe4ef" }}>+</div>
+              <div className="add-info">
+                <div className="add-title">Get more slots</div>
+                <div className="add-sub">Add more people to your list</div>
+              </div>
             </div>
           </div>
+
+          {/* How Coy works */}
+          <div className="feature-card">
+            <div className="feature-img">
+              <svg width="72" height="72" viewBox="0 0 72 72" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect width="72" height="72" rx="14" fill="#f6f4fa" stroke="#15121d" strokeWidth="2"/>
+                <path d="M20 44 L32 32 L44 44" stroke="#ff3d81" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/>
+                <circle cx="20" cy="44" r="4" fill="#ff3d81"/>
+                <circle cx="44" cy="44" r="4" fill="#ff3d81"/>
+              </svg>
+              <div className="feature-play">
+                <div className="feature-play-icon">▶</div>
+              </div>
+            </div>
+            <div className="feature-text">
+              <h4>How Coy works</h4>
+              <p>Follow one crush from add to match, in 6 quick taps.</p>
+            </div>
+          </div>
+
+          {/* Get a slot free */}
+          <div className="slot-card">
+            <div className="slot-left">
+              <div className="slot-icon">🎁</div>
+              <div className="slot-info">
+                <h4>Get a slot free</h4>
+                <p>0 of 3 joined</p>
+              </div>
+            </div>
+            <div className="slot-dots">
+              <div className="slot-dot" />
+              <div className="slot-dot" />
+              <div className="slot-dot" />
+            </div>
+            <div className="slot-arrow">∨</div>
+          </div>
+
+          <div style={{ flex: 1 }} />
         </div>
       )}
 
-      {/* Discover view */}
+      {/* DISCOVER VIEW */}
       {view === "discover" && (
-        <div className="sheet flex-1 px-4 pt-8">
+        <div className="sheet flex-1 pt-8">
+          <header className="top z-10 mb-8">
+            <button onClick={() => setView("home")} className="icon-btn" title="Home">
+              <Home size={20} />
+            </button>
+          </header>
+
           {isLoading && !error ? (
             <div className="flex flex-col items-center justify-center h-[500px]">
               <div className="w-12 h-12 bg-[#ff3d81] rounded-full animate-pulse mb-4" />
@@ -162,82 +222,37 @@ export default function RootPage() {
           ) : (
             <>
               {error && (
-                <div className="flex flex-col items-center justify-center h-[500px] text-center px-4">
-                  <p className="text-[#d92d3a] font-semibold mb-2">{error}</p>
-                  <button
-                    onClick={loadFeed}
-                    className="btn-full"
-                  >
-                    Try Again
-                  </button>
+                <div className="empty-view">
+                  <div className="empty-icon">⚠</div>
+                  <div className="empty-title">Error</div>
+                  <p className="empty-sub">{error}</p>
+                  <button onClick={loadFeed} className="btn-primary">Try Again</button>
                 </div>
               )}
 
               {!error && hasMore && currentProfile && (
-                <div className="flex flex-col items-center justify-center flex-1 pt-8">
-                  <div
-                    className="relative w-full max-w-md h-[700px] bg-white border-2 border-[#15121d] shadow-[3px_3px_0_#15121d] rounded-[20px] overflow-hidden"
-                  >
-                    {/* Swipe indicators */}
-                    <div className="absolute top-8 left-4 z-10 flex justify-between w-full px-4 pointer-events-none opacity-0 transition-opacity duration-100">
-                      <div className="text-4xl font-bold text-[#d92d3a]/90">X</div>
-                      <div className="text-4xl font-bold text-[#0e8f48]/90">♡</div>
+                <div className="discover-wrap">
+                  <div className="discover-card">
+                    <div className="discover-photo">
+                      <img src={currentProfile.photo} alt={currentProfile.name} loading="lazy" />
                     </div>
-
-                    {/* Photo */}
-                    <div className="h-[480px] relative overflow-hidden bg-[#f6f4fa]">
-                      <img
-                        src={currentProfile.photo}
-                        alt={currentProfile.name}
-                        className="w-full h-full object-cover"
-                        loading="lazy"
-                      />
-                      <div className="absolute bottom-4 left-4 z-20 flex flex-col gap-1">
-                        <span className="text-3xl font-extrabold text-[#15121d] drop-shadow-[1px_1px_0_rgba(255,255,255,0.8)]">
-                          {currentProfile.name}
-                        </span>
-                        <span className="text-2xl font-bold text-[#15121d] drop-shadow-[1px_1px_0_rgba(255,255,255,0.8)]">
-                          {currentProfile.age}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Info */}
-                    <div className="p-6 h-[220px] flex flex-col justify-between">
+                    <div className="discover-info">
                       <div>
-                        <p className="text-[#6d6979] text-sm font-bold tracking-wide uppercase mb-2">
-                          {currentProfile.city}
-                        </p>
-                        <p className="text-xl font-semibold text-[#15121d] leading-tight mb-4">
-                          {currentProfile.bio}
-                        </p>
-                        <div className="flex flex-wrap gap-2">
+                        <div className="discover-name">{currentProfile.name}</div>
+                        <div className="discover-city">{currentProfile.city}</div>
+                        <div className="discover-bio">{currentProfile.bio}</div>
+                        <div className="discover-interests">
                           {currentProfile.interests.map((interest) => (
-                            <span
-                              key={interest}
-                              className="px-3 py-1 bg-[#ffe4ef] text-[#d81e63] text-xs font-bold rounded-full border border-[#ff3d81]/30"
-                            >
-                              {interest}
-                            </span>
+                            <span key={interest} className="discover-interest">{interest}</span>
                           ))}
                         </div>
                       </div>
-
-                      {/* Action buttons */}
-                      <div className="flex gap-4 mt-4">
-                        <button
-                          onClick={() => handleSwipe("pass")}
-                          className="flex-1 py-4 bg-[#f6f4fa] border-2 border-[#15121d] rounded-full font-bold text-[#15121d] shadow-[3px_3px_0_#15121d] hover:bg-[#ece9f2] active:translate-[3px_3px] active:shadow-none transition-all"
-                        >
-                          <X size={18} className="mr-2" />
-                          Pass
+                      <div className="discover-actions">
+                        <button onClick={() => handleSwipe("pass")} className="discover-btn btn-pass">
+                          <X size={20} /> Pass
                         </button>
-                        <button
-                          onClick={() => handleSwipe("like")}
-                          className="flex-1 py-4 bg-[#ff3d81] border-2 border-[#15121d] rounded-full font-bold text-white shadow-[3px_3px_0_#15121d] hover:bg-[#d81e63] active:translate-[3px_3px] active:shadow-none transition-all"
-                        >
-                          <Heart size={18} className="mr-2" />
-                          Like
+                        <button onClick={() => handleSwipe("like")} className="discover-btn btn-like">
+                          <Heart size={20} /> Like
                         </button>
                       </div>
                     </div>
@@ -246,25 +261,13 @@ export default function RootPage() {
               )}
 
               {!error && !hasMore && (
-                <div className="flex flex-col items-center justify-center h-[600px] text-center px-4">
-                  <div className="w-20 h-20 bg-[#ffe4ef] rounded-full flex items-center justify-center mb-6">
-                    <span className="text-2xl">✨</span>
-                  </div>
-                  <h2 className="h2 mb-2">No more profiles</h2>
-                  <p className="fine mb-8">You&apos;ve seen everyone for now. Check back later!</p>
-                  <div className="flex gap-3">
-                    <button
-                      onClick={() => setView("matches")}
-                      className="flex-1 btn-full"
-                    >
-                      View Matches
-                    </button>
-                    <button
-                      onClick={() => setView("home")}
-                      className="flex-1 btn-ghost"
-                    >
-                      Home
-                    </button>
+                <div className="empty-view">
+                  <div className="empty-icon">✨</div>
+                  <div className="empty-title">No more profiles</div>
+                  <p className="empty-sub">You&apos;ve seen everyone for now. Check back later!</p>
+                  <div className="flex gap-8">
+                    <button onClick={() => setView("matches")} className="btn-primary">View Matches</button>
+                    <button onClick={() => setView("home")} className="btn-primary" style={{ background: "#fff", color: "var(--text)", borderColor: "var(--text)" }}>Home</button>
                   </div>
                 </div>
               )}
@@ -273,47 +276,69 @@ export default function RootPage() {
         </div>
       )}
 
-      {/* Matches view */}
+      {/* MATCHES VIEW */}
       {view === "matches" && (
-        <div className="sheet flex-1 px-4 pt-8">
-          <div className="flex items-center justify-between mb-8">
-            <button
-              onClick={() => setView("home")}
-              className="icon-btn"
-              title="Back"
-            >
+        <div className="sheet flex-1 pt-8">
+          <header className="top z-10 mb-8">
+            <button onClick={() => setView("home")} className="icon-btn" title="Back">
               <ChevronLeft size={20} />
             </button>
-            <h2 className="h2">Matches</h2>
-            <div className="w-10" />
-          </div>
+            <h2 className="text-[1.25rem] font-[750] leading-[1.25] tracking-[-0.01em]">Matches</h2>
+            <div className="w-44" />
+          </header>
 
-          <div className="flex flex-col gap-4">
-            {profiles.length === 0 && (
-              <div className="empty flex flex-col items-center justify-center py-20">
-                <div className="w-24 h-24 bg-[#ffe4ef] rounded-full flex items-center justify-center mb-6 mx-auto">
-                  <span className="text-3xl">💘</span>
+          <div className="matches-list">
+            {DEMO_CRUSHES.filter(c => c.likedBack).map((crush) => (
+              <div key={crush.id} className="match-item">
+                <div className="match-avatar">{crush.name[0]}</div>
+                <div className="match-info">
+                  <div className="match-name">{crush.name}</div>
+                  <div className="match-age">{crush.phone}</div>
                 </div>
-                <h2 className="h2 mb-2">No matches yet</h2>
-                <p className="fine mb-8 max-w-md">Swipe right on someone who&apos;s already liked you to create a match.</p>
-                <button
-                  onClick={() => setView("discover")}
-                  className="btn-full"
-                >
-                  Start Swiping
-                </button>
+                <div className="match-badge">Match</div>
+              </div>
+            ))}
+            {DEMO_CRUSHES.filter(c => c.likedBack).length === 0 && (
+              <div className="empty-view">
+                <div className="empty-icon">💘</div>
+                <div className="empty-title">No matches yet</div>
+                <p className="empty-sub">Swipe right on someone who&apos;s already liked you to create a match.</p>
+                <button onClick={() => setView("discover")} className="btn-primary">Start Swiping</button>
               </div>
             )}
           </div>
         </div>
       )}
 
+      {/* BOTTOM NAV */}
+      <nav className="bottom-nav">
+        <button
+          onClick={() => setView("home")}
+          className={`nav-item ${view === "home" ? "active" : ""}`}
+        >
+          <Home size={22} />
+          <span>Home</span>
+        </button>
+        <button
+          onClick={() => setView("discover")}
+          className={`nav-item ${view === "discover" ? "active" : ""}`}
+        >
+          <Heart size={22} />
+          <span>Discover</span>
+        </button>
+        <button
+          onClick={() => setView("matches")}
+          className={`nav-item ${view === "matches" ? "active" : ""}`}
+        >
+          <Users size={22} />
+          <span>Matches</span>
+        </button>
+      </nav>
+
       <MatchModal
         isOpen={matchModal.isOpen}
         onClose={handleMatchClose}
-        match={
-          matchModal.match ?? { id: 0, name: "", age: 0, photo: "" }
-        }
+        match={matchModal.match ?? { id: 0, name: "", age: 0, photo: "" }}
       />
     </div>
   );
