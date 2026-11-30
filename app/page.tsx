@@ -156,49 +156,6 @@ export default function RootPage() {
                 <div className="add-sub">By phone number or email</div>
               </div>
             </div>
-            <div className="add-card">
-              <div className="add-icon" style={{ color: "#d81e63", background: "#ffe4ef" }}>+</div>
-              <div className="add-info">
-                <div className="add-title">Get more slots</div>
-                <div className="add-sub">Add more people to your list</div>
-              </div>
-            </div>
-          </div>
-
-          {/* How Coy works */}
-          <div className="feature-card">
-            <div className="feature-img">
-              <svg width="72" height="72" viewBox="0 0 72 72" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <rect width="72" height="72" rx="14" fill="#f6f4fa" stroke="#15121d" strokeWidth="2"/>
-                <path d="M20 44 L32 32 L44 44" stroke="#ff3d81" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/>
-                <circle cx="20" cy="44" r="4" fill="#ff3d81"/>
-                <circle cx="44" cy="44" r="4" fill="#ff3d81"/>
-              </svg>
-              <div className="feature-play">
-                <div className="feature-play-icon">▶</div>
-              </div>
-            </div>
-            <div className="feature-text">
-              <h4>How Coy works</h4>
-              <p>Follow one crush from add to match, in 6 quick taps.</p>
-            </div>
-          </div>
-
-          {/* Get a slot free */}
-          <div className="slot-card">
-            <div className="slot-left">
-              <div className="slot-icon">🎁</div>
-              <div className="slot-info">
-                <h4>Get a slot free</h4>
-                <p>0 of 3 joined</p>
-              </div>
-            </div>
-            <div className="slot-dots">
-              <div className="slot-dot" />
-              <div className="slot-dot" />
-              <div className="slot-dot" />
-            </div>
-            <div className="slot-arrow">∨</div>
           </div>
 
           <div style={{ flex: 1 }} />
