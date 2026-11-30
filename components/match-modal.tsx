@@ -15,13 +15,16 @@ export default function MatchModal({ isOpen, onClose, match }: MatchModalProps) 
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm" onClick={onClose}>
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4"
+      onClick={onClose}
+    >
       <div
         className="bg-white w-full max-w-md rounded-[24px] border-2 border-[#15121d] shadow-[3px_3px_0_#15121d] p-8 text-center transform scale-100"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="text-6xl font-bold text-[#d81e63] mb-2">It's a match!</div>
-        <p className="text-[#15121d] text-lg font-bold mb-6">
+        <div className="text-5xl font-extrabold text-[#d81e63] mb-2">It&apos;s a match!</div>
+        <p className="text-[#15121d] text-xl font-bold mb-6">
           You and {match.name} like each other 💘
         </p>
 
