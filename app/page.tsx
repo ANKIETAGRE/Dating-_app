@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { ChevronLeft, Heart, MessageSquare, Users, Home, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ChevronLeft, Heart, Users, Home, X } from "lucide-react";
 import MatchModal from "@/components/match-modal";
 
 type View = "home" | "discover" | "matches";
@@ -16,18 +16,8 @@ interface Profile {
   photo: string;
 }
 
-interface Crush {
-  id: number;
-  name: string;
-  phone: string;
-  photo: string;
-  likedBack: boolean;
-}
-
-const DEMO_CRUSHES: Crush[] = [
-  { id: 1, name: "qaz", phone: "+91 97622 47774", photo: "/images/profile-01.svg", likedBack: true },
-  { id: 2, name: "Riya", phone: "+91 77269 29657", photo: "/images/profile-02.svg", likedBack: true },
-];
+const SWIPE_THRESHOLD = 100;
+const EXIT_ANIMATION_MS = 300;
 
 export default function RootPage() {
   const [view, setView] = useState<View>("home");
@@ -39,6 +29,17 @@ export default function RootPage() {
     isOpen: false,
     match: null,
   });
+  const [matches, setMatches] = useState<Profile[]>([]);
+  const [matchesLoading, setMatchesLoading] = useState(false);
+
+  // Drag gesture state
+  const [dragX, setDragX] = useState(0);
+  const [dragY, setDragY] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+  const [exitDirection, setExitDirection] = useState<"left" | "right" | null>(null);
+  const [isExiting, setIsExiting] = useState(false);
+  const startX = useRef(0);
+  const startY = useRef(0);
 
   const loadFeed = useCallback(async () => {
     try {
@@ -62,7 +63,40 @@ export default function RootPage() {
     loadFeed();
   }, [loadFeed]);
 
+  const loadMatches = useCallback(async () => {
+    setMatchesLoading(true);
+    try {
+      const res = await fetch("/api/matches", { cache: "no-store" });
+      const data = await res.json();
+      if (data.success) {
+        setMatches(data.matches || []);
+      } else {
+        setError(data.error || "Failed to load matches");
+      }
+    } catch {
+      setError("Failed to connect to server");
+    } finally {
+      setMatchesLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (view === "matches") {
+      loadMatches();
+    }
+  }, [view, loadMatches]);
+
+  // Reset drag state when moving to a new profile
+  useEffect(() => {
+    setDragX(0);
+    setDragY(0);
+    setIsDragging(false);
+    setExitDirection(null);
+    setIsExiting(false);
+  }, [currentIndex]);
+
   const currentProfile = profiles[currentIndex];
+  const hasMore = currentIndex < profiles.length;
 
   const handleSwipe = useCallback(
     async (action: "like" | "pass") => {
@@ -93,84 +127,88 @@ export default function RootPage() {
     setMatchModal({ isOpen: false, match: null });
   }, []);
 
-  const hasMore = currentIndex < profiles.length;
+  const handleTouchStart = useCallback((e: React.TouchEvent) => {
+    if (!currentProfile || isExiting) return;
+    startX.current = e.touches[0].clientX;
+    startY.current = e.touches[0].clientY;
+    setIsDragging(true);
+    setExitDirection(null);
+  }, [currentProfile, isExiting]);
+
+  const handleTouchMove = useCallback((e: React.TouchEvent) => {
+    if (!isDragging || isExiting || !currentProfile) return;
+    const x = e.touches[0].clientX - startX.current;
+    const y = e.touches[0].clientY - startY.current;
+    setDragX(x);
+    setDragY(y);
+  }, [isDragging, isExiting, currentProfile]);
+
+  const handleTouchEnd = useCallback(async () => {
+    if (!isDragging || !currentProfile) return;
+    const action = dragX > SWIPE_THRESHOLD ? "like" : dragX < -SWIPE_THRESHOLD ? "pass" : null;
+
+    if (action) {
+      setExitDirection(dragX > 0 ? "right" : "left");
+      setIsExiting(true);
+      await new Promise((resolve) => setTimeout(resolve, EXIT_ANIMATION_MS));
+      await handleSwipe(action);
+    }
+
+    setDragX(0);
+    setDragY(0);
+    setIsDragging(false);
+    setExitDirection(null);
+    setIsExiting(false);
+  }, [isDragging, currentProfile, dragX, handleSwipe]);
+
+  const cardTransform = () => {
+    if (isExiting) {
+      const tx = exitDirection === "right" ? 700 : -700;
+      const rot = exitDirection === "right" ? 25 : -25;
+      return `translate3d(${tx}px, 0, 0) rotate(${rot}deg)`;
+    }
+    if (isDragging) {
+      return `translate3d(${dragX}px, ${dragY}px, 0) rotate(${dragX / 15}deg)`;
+    }
+    return "translate3d(0, 0, 0) rotate(0deg)";
+  };
+
+  const cardTransition = isDragging ? "none" : "transform 0.3s cubic-bezier(0.22, 1, 0.36, 1)";
+  const cardOpacity = isExiting ? 0 : Math.max(0.55, 1 - Math.abs(dragX) / 400);
+  const cardScale = isExiting ? 0.85 : 1 - Math.abs(dragX) / 1200;
 
   return (
     <div className="min-h-screen bg-[#fff] relative pb-[72px]">
-      {/* Top header (only on home) */}
-      {view === "home" && (
-        <header className="top z-10">
-          <a href="/" className="wordmark" onClick={(e) => e.preventDefault()}>
-            coy<span className="dot" aria-hidden="true"></span>
-          </a>
+      {/* DISCOVER VIEW top header */}
+      {view === "discover" && (
+        <header className="top mb-8">
+          <button onClick={() => setView("home")} className="icon-btn" title="Home">
+            <Home size={20} />
+          </button>
         </header>
       )}
 
-      {/* HOME VIEW */}
+      {/* HOME VIEW - blank with CTA */}
       {view === "home" && (
-        <div className="sheet flex-1 pt-20 px-4">
-          {/* Steps panel */}
-          <div className="panel">
-            <h3>Find out if your crush likes you back<span className="dot" aria-hidden="true"></span></h3>
-            <div className="steps">
-              <div className="step">
-                <div className="step-num">1</div>
-                <div className="step-text">Add them</div>
-              </div>
-              <div className="step">
-                <div className="step-num">2</div>
-                <div className="step-text">We notify them anonymously</div>
-              </div>
-              <div className="step">
-                <div className="step-num">3</div>
-                <div className="step-text">They add you → Match</div>
-              </div>
-            </div>
-            <a href="/" onClick={(e) => { e.preventDefault(); setView("discover"); if (!isLoading) loadFeed(); }} className="btn-primary">
-              Add crushes
-            </a>
-          </div>
-
-          {/* Your crushes */}
-          <div className="section-title">
-            <span>Your crushes</span>
-            <span className="count-badge">2/3</span>
-          </div>
-          <div className="space-y-2">
-            {DEMO_CRUSHES.map((crush) => (
-              <div key={crush.id} className="crush-card">
-                <div className="crush-avatar">{crush.name[0]}</div>
-                <div className="crush-info">
-                  <div className="crush-name">{crush.name}</div>
-                  <div className="crush-phone">{crush.phone}</div>
-                </div>
-                <button className="crush-btn" title={crush.likedBack ? "Matched" : "Crush"}>
-                  {crush.likedBack ? "♡" : "@"}
-                </button>
-              </div>
-            ))}
-            <div className="add-card">
-              <div className="add-icon">+</div>
-              <div className="add-info">
-                <div className="add-title">Add a crush</div>
-                <div className="add-sub">By phone number or email</div>
-              </div>
-            </div>
-          </div>
-
-          <div style={{ flex: 1 }} />
+        <div className="sheet flex-1 pt-24 px-4 flex flex-col items-center justify-center text-center">
+          <a href="/" className="wordmark mb-12" onClick={(e) => e.preventDefault()}>
+            coy<span className="dot" aria-hidden="true"></span>
+          </a>
+          <p className="text-xl font-medium text-[#15121d] mb-8">
+            Find out if your crush likes you back.
+          </p>
+          <button
+            onClick={() => { setView("discover"); if (!isLoading) loadFeed(); }}
+            className="btn-primary"
+          >
+            Start Swiping
+          </button>
         </div>
       )}
 
       {/* DISCOVER VIEW */}
       {view === "discover" && (
         <div className="sheet flex-1 pt-8">
-          <header className="top z-10 mb-8">
-            <button onClick={() => setView("home")} className="icon-btn" title="Home">
-              <Home size={20} />
-            </button>
-          </header>
-
           {isLoading && !error ? (
             <div className="flex flex-col items-center justify-center h-[500px]">
               <div className="w-12 h-12 bg-[#ff3d81] rounded-full animate-pulse mb-4" />
@@ -189,7 +227,19 @@ export default function RootPage() {
 
               {!error && hasMore && currentProfile && (
                 <div className="discover-wrap">
-                  <div className="discover-card">
+                  <div
+                    className="discover-card"
+                    style={{
+                      touchAction: "none",
+                      transform: cardTransform(),
+                      transition: cardTransition,
+                      opacity: cardOpacity,
+                      transformOrigin: "center",
+                    }}
+                    onTouchStart={handleTouchStart}
+                    onTouchMove={handleTouchMove}
+                    onTouchEnd={handleTouchEnd}
+                  >
                     <div className="discover-photo">
                       <img src={currentProfile.photo} alt={currentProfile.name} loading="lazy" />
                     </div>
@@ -236,7 +286,7 @@ export default function RootPage() {
       {/* MATCHES VIEW */}
       {view === "matches" && (
         <div className="sheet flex-1 pt-8">
-          <header className="top z-10 mb-8">
+          <header className="top mb-8">
             <button onClick={() => setView("home")} className="icon-btn" title="Back">
               <ChevronLeft size={20} />
             </button>
@@ -245,17 +295,27 @@ export default function RootPage() {
           </header>
 
           <div className="matches-list">
-            {DEMO_CRUSHES.filter(c => c.likedBack).map((crush) => (
-              <div key={crush.id} className="match-item">
-                <div className="match-avatar">{crush.name[0]}</div>
-                <div className="match-info">
-                  <div className="match-name">{crush.name}</div>
-                  <div className="match-age">{crush.phone}</div>
-                </div>
-                <div className="match-badge">Match</div>
+            {matchesLoading && (
+              <div className="flex flex-col items-center justify-center h-[400px]">
+                <div className="w-12 h-12 bg-[#ff3d81] rounded-full animate-pulse mb-4" />
+                <p className="fine font-medium">Loading matches...</p>
               </div>
-            ))}
-            {DEMO_CRUSHES.filter(c => c.likedBack).length === 0 && (
+            )}
+            {!matchesLoading && matches.length > 0 && (
+              <>
+                {matches.map((match) => (
+                  <div key={match.id} className="match-item">
+                    <div className="match-avatar">{match.name[0]}</div>
+                    <div className="match-info">
+                      <div className="match-name">{match.name}</div>
+                      <div className="match-age">{match.city}</div>
+                    </div>
+                    <div className="match-badge">Match</div>
+                  </div>
+                ))}
+              </>
+            )}
+            {!matchesLoading && matches.length === 0 && (
               <div className="empty-view">
                 <div className="empty-icon">💘</div>
                 <div className="empty-title">No matches yet</div>
@@ -267,7 +327,7 @@ export default function RootPage() {
         </div>
       )}
 
-      {/* BOTTOM NAV */}
+      {/* BOTTOM NAV - separate tab bar */}
       <nav className="bottom-nav">
         <button
           onClick={() => setView("home")}
